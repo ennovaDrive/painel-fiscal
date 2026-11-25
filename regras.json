@@ -1,0 +1,100 @@
+{
+  "versao": "2026-11-24",
+  "fonte": "Naturezas de operação do Bling da Ennova lidas em 23/11/2026 (5102, 5403, 6102, 6403, 6108) e Roteiro de atualização do Bling para 2027.",
+  "aliquotas2027": { "cbs": 11.2, "ibsEstadual": 0.05, "ibsMunicipal": 0.05, "obs": "CBS = referência do TCU (11,3%) - 0,1 ponto (LC 214, art. 347). Confirmar resolução do Senado." },
+  "aliquotas2026": { "cbs": 0.9, "ibs": 0.1, "pis": 0.65, "cofins": 3.0 },
+  "icmsSP": {
+    "padrao": 18,
+    "doze": ["8413.60.19","8413.60.11","8505.20.90","8501.52.10","8501.52.90","8504.40.50","8541.10.29","8541.10.99","8541.10.19","8501.32.10","8532.22.00","8542.31.20","8541.10.21","8504.40.21","8501.51.10","8504.40.30","8542.31.10","8532.25.90","8541.10.92"]
+  },
+  "interestadual": {
+    "doze": ["MG","PR","RJ","RS","SC"],
+    "sete": ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MS","MT","PA","PB","PE","PI","RN","RO","RR","SE","TO"],
+    "importadoOrigens": [1,2,3,8],
+    "importado": 4
+  },
+  "difal": {
+    "fonte": "Alíquotas internas modais 2026 (Barbieri Advogados e Brasil NFe, iguais nas duas fontes). FCP só RJ; AL e SE a confirmar com o contador.",
+    "interna": { "AC":19,"AL":20.5,"AM":20,"AP":18,"BA":20.5,"CE":20,"DF":20,"ES":17,"GO":19,"MA":23,"MG":18,"MS":17,"MT":17,"PA":19,"PB":20,"PE":20.5,"PI":22.5,"PR":19.5,"RJ":20,"RN":20,"RO":19.5,"RR":20,"RS":17,"SC":17,"SE":19,"TO":20 },
+    "fcp": { "RJ": 2 }
+  },
+  "ipi2026": {
+    "0":    ["8501.52.90","8483.40.10","8412.29.00","8501.32.10","8413.60.11","8413.60.19","8501.53.10","8483.90.00"],
+    "9.75": ["8504.40.50","8504.40.40","8504.40.90","8504.40.60","8538.90.10","3926.90.90","8538.90.90","8536.90.90","8536.69.90","8537.10.19","8537.10.20","8546.90.00"],
+    "6.5":  ["8504.90.10","8504.90.20","8504.90.40","8504.90.90","8504.90.30","8533.29.00","8533.21.90","8533.21.10","8501.10.19","8501.20.00","8533.31.10","8533.31.90","8536.90.40","8532.22.00","8503.00.90"],
+    "3.25": ["8505.20.90","8505.20.10","8414.59.10","8541.30.19","8541.10.99","9031.80.99","8505.90.19","7407.10.10"],
+    "1.3":  ["8533.21.20","8541.29.10","8541.29.20"],
+    "5":    ["8544.42.00"],
+    "7.8":  ["8482.10.10"],
+    "3.75": ["8504.40.21"],
+    "5.2":  ["8207.50.11"],
+    "10":   ["8517.62.59"]
+  },
+  "naturezas": {
+    "5102": { "nome": "5102 - Venda dentro de SP", "tipo": "interna", "st": false, "cst2027": "000", "cClassTrib2027": "000001" },
+    "6102": { "nome": "6102 - Venda fora de SP (contribuinte)", "tipo": "interestadual", "st": false, "cst2027": "000", "cClassTrib2027": "000001" },
+    "5403": { "nome": "5403 - Venda com ICMS-ST dentro de SP", "tipo": "interna", "st": true, "cst2027": "000", "cClassTrib2027": "000001" },
+    "6403": { "nome": "6403 - Venda com ICMS-ST fora de SP", "tipo": "interestadual", "st": true, "cst2027": "000", "cClassTrib2027": "000001" },
+    "6108": { "nome": "6108 - Venda a não contribuinte fora de SP", "tipo": "naoContribuinte", "st": false, "cst2027": "000", "cClassTrib2027": "000001" },
+    "7102": { "nome": "7102 - Exportação direta", "tipo": "exportacao", "st": false, "cst2027": "410", "cClassTrib2027": "410004" }
+  },
+  "st": {
+    "fonte": "Regras de ICMS-ST da natureza 5403 no Bling (23/11/2026): alíquota interna e MVA original por NCM.",
+    "obs6403": "No Bling, a 6403 está com ICMS-ST de 4% e MVA 58% para todos os estados, o que zera o ST. Revisar com o contador: o ST interestadual usa a alíquota interna do destino e a MVA ajustada, e só existe se houver acordo (protocolo/convênio) entre SP e o estado.",
+    "regras": [
+      { "aliq": 18, "mva": 58, "ncm": ["8504.40.60","8504.40.90","8504.40.40","8504.90.30","8504.90.90","8504.90.40","8504.90.20","8504.90.10"] },
+      { "aliq": 12, "mva": 58, "ncm": ["8504.40.50"] },
+      { "aliq": 12, "mva": 42, "ncm": ["8544.42.00"] },
+      { "aliq": 12, "mva": 50, "ncm": ["8536.90.40"] },
+      { "aliq": 12, "mva": 52, "ncm": ["8505.20.90"] },
+      { "aliq": 18, "mva": 40, "ncm": ["8517.62.59"] }
+    ]
+  },
+  "clientes": {
+    "obs": "Créditos do cliente: em 2026, ICMS na revenda e na industrialização, IPI só na industrialização e PIS/Cofins de 9,25% só no lucro real (não cumulativo). Em 2027, CBS e IBS dão crédito integral a quem está no regime regular (lucro real ou presumido), inclusive em uso e consumo; no Simples Nacional, o painel não considera crédito.",
+    "pisCofinsNaoCumulativo": 9.25
+  },
+  "servicos": {
+    "fonte": "NFS-e de São Paulo (ISS 5%) e enquadramentos do roteiro de 2027 validados na calculadora da Receita.",
+    "iss": 5,
+    "cst2027": "000",
+    "cClassTrib2027": "000001",
+    "itens": [
+      { "id": "manutencao", "nome": "Manutenção e reparo de equipamentos", "nbs": "1.2001.50.00", "codMun": "07439",
+        "indOp": [ { "cod": "050101", "nome": "No estabelecimento da Ennova (imposto em SP)" }, { "cod": "050102", "nome": "No local do cliente" } ] },
+      { "id": "treinamento", "nome": "Treinamento", "nbs": "1.2205.19.00", "codMun": "",
+        "indOp": [ { "cod": "030101", "nome": "Presencial na Ennova (imposto em SP)" }, { "cod": "030102", "nome": "Presencial no cliente" }, { "cod": "100301", "nome": "Remoto ou outros (imposto no local do cliente)" } ] }
+    ]
+  },
+  "importacao": {
+    "fonte": "Regras da natureza 3102 (Importação para comercialização) no Bling, lidas em 23/11/2026, e premissas da Simulacao_Importacoes_KEB_2026x2027.xlsx.",
+    "icmsPadrao": 18,
+    "icmsDoze": ["8504.40.50","8505.20.90","8414.59.90","8541.10.99","8544.42.00","8536.90.40","8532.22.00"],
+    "pis": 2.1,
+    "cofins": 9.65,
+    "cofinsMaior": { "aliq": 10.25, "ncm": ["8414.59.90","8504.21.00","8504.90.40","8505.90.90","8504.40.50","8483.40.10"] },
+    "ipi": {
+      "0":    ["8504.21.00","8414.59.90","8504.50.00","8483.40.10","8504.50.90"],
+      "1.3":  ["8541.29.10","8541.29.20"],
+      "3.25": ["7407.10.10","8414.59.10","8505.20.90","8532.23.10","8541.10.99","8541.30.19","8544.20.00","8708.30.90","8535.90.90"],
+      "5":    ["7326.90.90","8544.42.00"],
+      "6.5":  ["7318.15.00","8473.30.19","8504.90.40","8504.90.90","8532.22.00","8533.29.00","8536.90.40","8501.20.00"],
+      "9.75": ["3926.90.90","8505.90.90","8536.10.00","8538.90.10","8546.90.00","8504.40.50","8537.10.19","8536.90.10"]
+    },
+    "ii": {
+      "0":    ["8532.23.10"],
+      "4":    ["8532.22.00"],
+      "7.2":  ["8541.29.10","8541.10.99","8414.59.10","8541.30.19"],
+      "8":    ["8544.42.00","8473.30.19"],
+      "9":    ["8536.90.40"],
+      "10.8": ["7407.10.10","8538.90.10"],
+      "11.2": ["8504.21.00"],
+      "12.6": ["8414.59.90","8505.20.90","8505.90.90","8483.40.10","8504.50.90"],
+      "14.4": ["8504.90.90","8535.90.90"],
+      "16":   ["8546.90.00","8544.20.00","8533.29.00","8536.10.00","8536.90.10","7318.15.00"],
+      "16.2": ["8504.50.00"],
+      "18":   ["3926.90.90","7326.90.90","8501.20.00","8708.30.90"],
+      "20":   ["8504.90.40","8504.40.50","8537.10.19"]
+    }
+  }
+}

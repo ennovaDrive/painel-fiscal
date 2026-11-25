@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel fiscal Ennova</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1d2430; --muted:#5d6878; --line:#dde2ea;
+  --accent:#0b6e4f; --accent-soft:#e3f2ec; --warn:#9a5b00; --warn-soft:#fff4e0;
+  --bad:#a3262a; --good:#0b6e4f; --head:#eef1f5;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#14181f; --card:#1c222b; --ink:#e6e9ee; --muted:#9aa5b4; --line:#2e3642;
+    --accent:#4cc79a; --accent-soft:#183a2e; --warn:#f0b35a; --warn-soft:#3a2c14;
+    --bad:#f08080; --good:#4cc79a; --head:#232a35; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--muted);font-size:13px}
+#status{margin-left:auto;font-size:12px;color:var(--muted)}
+#status b.ok{color:var(--good)} #status b.off{color:var(--bad)}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+nav button:disabled{cursor:default;opacity:.55}
+.tab{display:none} .tab.on{display:grid}
+.grid{grid-template-columns:minmax(300px,380px) 1fr;gap:20px;padding:20px 24px;max-width:1400px}
+@media (max-width:900px){ .grid{grid-template-columns:1fr;padding:16px} header,nav{padding-left:16px;padding-right:16px} }
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card h2{font-size:14px;margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=checkbox],input[type=radio]{width:auto;margin-right:6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;font-size:13px;color:var(--ink);margin-top:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.prod{font-size:12px;margin-top:6px;padding:8px;border-radius:6px;background:var(--head)}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:12px 0 0}
+legend{font-size:12px;color:var(--muted);padding:0 4px}
+fieldset label.opt{display:flex;align-items:center;color:var(--ink);font-size:13px;margin:4px 0}
+button.go{margin-top:16px;width:100%;padding:9px;border:0;border-radius:6px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{background:var(--head);font-size:12px;color:var(--muted);font-weight:600}
+td small{color:var(--muted);font-size:11px;display:block;white-space:normal}
+tr.sum td{font-weight:700;border-top:2px solid var(--line)}
+tr.sec td{background:var(--head);font-size:12px;color:var(--muted);font-weight:600}
+.up{color:var(--bad)} .down{color:var(--good)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:20px;font-weight:700;margin-top:2px} .kpi .d{font-size:12px;margin-top:2px}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:12px;margin-top:10px}
+.note.ok{background:var(--accent-soft);color:var(--accent)}
+details{margin-top:14px} summary{cursor:pointer;color:var(--muted);font-size:13px}
+pre{white-space:pre-wrap;font-size:12px;background:var(--head);padding:10px;border-radius:6px}
+.empty{color:var(--muted);padding:30px;text-align:center}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel fiscal Ennova</h1>
+  <span class="sub">Regras de 2026 × 2027 (Reforma Tributária)</span>
+  <span id="status">Calculadora da Receita: verificando…</span>
+</header>
+<nav>
+  <button data-tab="venda" class="on">Venda de produtos</button>
+  <button data-tab="serv">Serviços (NFS-e)</button>
+  <button data-tab="imp">Importação</button>
+  <button disabled title="Próximo módulo">Consulta de códigos</button>
+  <button disabled title="Próximo módulo">Conferência de XML</button>
+</nav>
+<datalist id="lista"></datalist>
+
+<!-- ================= VENDA ================= -->
+<main class="tab grid on" id="tab-venda">
+  <section class="card" aria-label="Dados da venda">
+    <h2>Dados da venda</h2>
+    <label for="v-nat">Natureza de operação</label>
+    <select id="v-nat"></select>
+    <label for="v-uf">Estado do cliente</label>
+    <select id="v-uf"></select>
+    <div id="v-clibox">
+      <div class="row">
+        <div><label for="v-dest">Cliente compra para</label>
+          <select id="v-dest">
+            <option value="consumo">Uso, consumo ou ativo</option>
+            <option value="revenda">Revenda</option>
+            <option value="industrializacao">Industrialização</option>
+          </select></div>
+        <div><label for="v-reg">Regime do cliente</label>
+          <select id="v-reg">
+            <option value="real">Lucro real</option>
+            <option value="presumido">Lucro presumido</option>
+            <option value="simples">Simples Nacional</option>
+          </select></div>
+      </div>
+    </div>
+    <label for="v-busca">Produto (código ou nome)</label>
+    <input id="v-busca" list="lista" placeholder="Digite para buscar no cadastro do Bling" autocomplete="off">
+    <div id="v-prodInfo" class="hint">Ou preencha NCM e origem abaixo.</div>
+    <div class="row">
+      <div><label for="v-ncm">NCM</label><input id="v-ncm" placeholder="8504.40.50"></div>
+      <div><label for="v-origem">Origem</label>
+        <select id="v-origem">
+          <option value="0">0 - Nacional</option>
+          <option value="1">1 - Importação direta</option>
+          <option value="2">2 - Importado no mercado interno</option>
+          <option value="3">3 - Nacional, importado &gt; 40%</option>
+          <option value="5">5 - Nacional, importado ≤ 40%</option>
+          <option value="8">8 - Nacional, importado &gt; 70%</option>
+        </select></div>
+    </div>
+    <div class="row">
+      <div><label for="v-qtd">Quantidade</label><input id="v-qtd" type="number" min="0" step="any" value="1"></div>
+      <div><label for="v-unit">Valor unitário (R$)</label><input id="v-unit" type="number" min="0" step="0.01" value="1000"></div>
+    </div>
+    <div class="row">
+      <div><label for="v-frete">Frete (R$)</label><input id="v-frete" type="number" min="0" step="0.01" value="0"></div>
+      <div><label for="v-desc">Desconto (R$)</label><input id="v-desc" type="number" min="0" step="0.01" value="0"></div>
+    </div>
+    <label for="v-ipi">IPI 2026 (%)</label>
+    <input id="v-ipi" type="number" min="0" step="0.01">
+    <div id="v-ipiHint" class="hint"></div>
+
+    <fieldset id="v-stbox" class="hide">
+      <legend>ICMS-ST</legend>
+      <div class="row">
+        <div><label for="v-mva">MVA original (%)</label><input id="v-mva" type="number" step="0.01"></div>
+        <div><label for="v-aST">Alíquota interna do destino (%)</label><input id="v-aST" type="number" step="0.01"></div>
+      </div>
+      <div class="hint" id="v-stHint"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preço em 2027</legend>
+      <label class="opt"><input type="radio" name="v-preco" value="igual" checked>Mesmo valor de produtos de 2026</label>
+      <label class="opt"><input type="radio" name="v-preco" value="liquida">Valor que mantém a receita líquida de 2026</label>
+      <label class="opt"><input type="radio" name="v-preco" value="manual">Informar: <input id="v-unit27" type="number" min="0" step="0.01" style="margin-left:6px;width:120px" placeholder="unitário"></label>
+    </fieldset>
+    <button class="go" id="v-calc">Calcular</button>
+  </section>
+  <section><div id="v-out" class="card"><div class="empty">Escolha a natureza, o produto e o valor, e clique em Calcular.</div></div></section>
+</main>
+
+<!-- ================= SERVIÇOS ================= -->
+<main class="tab grid" id="tab-serv">
+  <section class="card" aria-label="Dados do serviço">
+    <h2>Dados do serviço (NFS-e)</h2>
+    <label for="s-serv">Serviço</label>
+    <select id="s-serv"></select>
+    <div id="s-servInfo" class="hint"></div>
+    <label for="s-indop">Onde o serviço é prestado (indicador de operação)</label>
+    <select id="s-indop"></select>
+    <div class="row">
+      <div><label for="s-valor">Valor do serviço (R$)</label><input id="s-valor" type="number" min="0" step="0.01" value="1000"></div>
+      <div><label for="s-desc">Desconto incondicional (R$)</label><input id="s-desc" type="number" min="0" step="0.01" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label for="s-iss">ISS (%)</label><input id="s-iss" type="number" min="0" step="0.01"></div>
+      <div><label for="s-reg">Regime do cliente</label>
+        <select id="s-reg">
+          <option value="real">Lucro real</option>
+          <option value="presumido">Lucro presumido</option>
+          <option value="simples">Simples Nacional</option>
+          <option value="pf">Pessoa física</option>
+        </select></div>
+    </div>
+    <fieldset>
+      <legend>Preço em 2027</legend>
+      <label class="opt"><input type="radio" name="s-preco" value="igual" checked>Manter o preço e somar CBS/IBS por fora (decisão atual)</label>
+      <label class="opt"><input type="radio" name="s-preco" value="total">Manter o total pago pelo cliente</label>
+      <label class="opt"><input type="radio" name="s-preco" value="liquida">Manter a receita líquida de 2026</label>
+    </fieldset>
+    <button class="go" id="s-calc">Calcular</button>
+  </section>
+  <section><div id="s-out" class="card"><div class="empty">Escolha o serviço e o valor, e clique em Calcular.</div></div></section>
+</main>
+
+<!-- ================= IMPORTAÇÃO ================= -->
+<main class="tab grid" id="tab-imp">
+  <section class="card" aria-label="Dados da importação">
+    <h2>Dados da importação (DI/DUIMP)</h2>
+    <label for="i-busca">Produto (código ou nome)</label>
+    <input id="i-busca" list="lista" placeholder="Digite para buscar no cadastro do Bling" autocomplete="off">
+    <div id="i-prodInfo" class="hint">Ou preencha o NCM abaixo.</div>
+    <label for="i-ncm">NCM</label><input id="i-ncm" placeholder="8504.40.50">
+    <div class="row">
+      <div><label for="i-va">Valor aduaneiro (R$)</label><input id="i-va" type="number" min="0" step="0.01" value="10000"></div>
+      <div><label for="i-desp">Despesas aduaneiras (R$)</label><input id="i-desp" type="number" min="0" step="0.01" value="150"></div>
+    </div>
+    <div class="hint">Valor aduaneiro = mercadoria + frete + seguro internacionais. Despesas: Siscomex, AFRMM e outras até o desembaraço.</div>
+    <div class="row">
+      <div><label for="i-ii">II (%)</label><input id="i-ii" type="number" min="0" step="0.01"></div>
+      <div><label for="i-ipi">IPI 2026 (%)</label><input id="i-ipi" type="number" min="0" step="0.01"></div>
+    </div>
+    <div class="row">
+      <div><label for="i-pis">PIS-Importação (%)</label><input id="i-pis" type="number" min="0" step="0.01"></div>
+      <div><label for="i-cof">Cofins-Importação (%)</label><input id="i-cof" type="number" min="0" step="0.01"></div>
+    </div>
+    <label for="i-icms">ICMS-importação SP (%)</label><input id="i-icms" type="number" min="0" step="0.01">
+    <div id="i-hint" class="hint"></div>
+    <label class="chk"><input id="i-ipizero" type="checkbox" checked>IPI zerado em 2027 (produto fora da lista da Zona Franca)</label>
+    <label class="chk"><input id="i-icmscbs" type="checkbox" checked>CBS/IBS entram na base do ICMS-importação em 2027 (posição da Sefaz-SP)</label>
+    <button class="go" id="i-calc">Calcular</button>
+  </section>
+  <section><div id="i-out" class="card"><div class="empty">Escolha o produto e o valor aduaneiro, e clique em Calcular.</div></div></section>
+</main>
+
+<script>
+const UFS=["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+let R=null, PROD_IDX={}, calcOnline=false;
+const ONLINE=/github\.io$/i.test(location.hostname);
+const $=id=>document.getElementById(id);
+const num=id=>+$(id).value||0;
+const brl=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pct=v=>(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
+const fmtNcm=s=>{const d=String(s||'').replace(/\D/g,''); return d.length===8? d.slice(0,4)+'.'+d.slice(4,6)+'.'+d.slice(6):String(s||'').trim();};
+const radio=n=>document.querySelector('input[name="'+n+'"]:checked').value;
+function porNcm(tabela,ncm){ for(const [a,l] of Object.entries(tabela)) if(l.includes(ncm)) return parseFloat(a); return null; }
+
+/* ---------- comum ---------- */
+async function post(path,body){ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); return r.json(); }
+async function cbsIbs(item,base){
+  // item: {ncm|nbs, cst, cct}; devolve valores de 2027 pela calculadora da Receita (ou cálculo local)
+  const a=R.aliquotas2027, aCbs=a.cbs, out={base,cbs:0,ibsUF:0,ibsMun:0,fonte:'local',memoria:null,avisos:[]};
+  if(item.cst!=='000'){ out.fonte=calcOnline?'calculadora':'local'; }
+  if(calcOnline){
+    try{
+      const it={numero:1,cst:item.cst,cClassTrib:item.cct,baseCalculo:base,quantidade:1,unidade:'UN',aliquotasNominais:{cbs:aCbs,ibsEstadual:a.ibsEstadual,ibsMunicipal:a.ibsMunicipal}};
+      if(item.nbs) it.nbs=item.nbs.replace(/\D/g,''); else it.ncm=(item.ncm||'').replace(/\D/g,'')||'00000000';
+      const r=await post('calculadora/observabilidade/regime-geral',{id:'painel-ennova',versao:'1.0.0',dhFatoGerador:'2027-01-05T10:00:00-03:00',municipio:3550308,uf:'SP',itens:[it]});
+      const o=r.objetos&&r.objetos[0];
+      if(o&&o.erros&&o.erros.length) out.avisos=o.erros.map(x=>x.code+': '+x.detail);
+      const tc=o&&o.tribCalc&&o.tribCalc.IBSCBS;
+      if(tc){ out.memoria=tc.memoriaCalculo||null; const g=tc.gIBSCBS;
+        if(g){ out.cbs=+g.gCBS.vCBS; out.ibsUF=+g.gIBSUF.vIBSUF; out.ibsMun=+g.gIBSMun.vIBSMun; }
+        out.fonte='calculadora'; return fim(out); }
+    }catch(e){ out.avisos.push('Calculadora não respondeu; CBS/IBS calculados localmente.'); }
+  }
+  if(item.cst==='000'){ out.cbs=r2(base*aCbs/100); out.ibsUF=r2(base*a.ibsEstadual/100); out.ibsMun=r2(base*a.ibsMunicipal/100); }
+  return fim(out);
+  function fim(o){ o.ibs=r2(o.ibsUF+o.ibsMun); return o; }
+}
+function dif(a,b,bomSubir){ const d=r2(b-a); if(Math.abs(d)<0.005) return '<span>—</span>'; const p=a? ' ('+(d>0?'+':'')+(d/a*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%)':''; const ruim=bomSubir? d<0 : d>0; return '<span class="'+(ruim?'up':'down')+'">'+(d>0?'+':'')+brl(d)+p+'</span>'; }
+function tabela(linhas){
+  let h='<table><thead><tr><th>Item</th><th>2026</th><th>2027</th><th>Diferença</th></tr></thead><tbody>';
+  for(const l of linhas){
+    if(l.sec){ h+='<tr class="sec"><td colspan="4">'+l.sec+'</td></tr>'; continue; }
+    const info=l.info?'<small>não cobrado</small>':'';
+    h+='<tr'+(l.sum?' class="sum"':'')+'><td>'+l.t+(l.obs?'<small>'+l.obs+'</small>':'')+'</td><td>'+brl(l.a)+info+'</td><td>'+brl(l.b)+'</td><td>'+(l.semDif?'':dif(l.info?0:l.a,l.b,l.bom))+'</td></tr>';
+  }
+  return h+'</tbody></table>';
+}
+function kpis(lista){ return '<div class="kpis">'+lista.map(k=>'<div class="kpi"><div class="l">'+k.l+'</div><div class="v">'+k.v+'</div><div class="d">'+k.d+'</div></div>').join('')+'</div>'; }
+function notas(lista,ok){ return lista.filter(Boolean).map(x=>'<div class="note">'+x+'</div>').join('')+(ok?'<div class="note ok">'+ok+'</div>':''); }
+function memoria(c){ if(!c||!c.memoria) return ''; return '<details><summary>Memória de cálculo da calculadora da Receita (2027)</summary><pre>'+['CBS: '+(c.memoria.cbs||''),'IBS estadual: '+(c.memoria.ibsUF||''),'IBS municipal: '+(c.memoria.ibsMun||'')].join('\n\n')+'</pre></details>'; }
+function fonteTxt(c){ return c.fonte==='calculadora'?'calculadora oficial da Receita':(ONLINE?'cálculo do próprio painel, com as alíquotas e bases da LC 214':'cálculo local (calculadora desligada)'); }
+
+async function init(){
+  try{ R=await (await fetch('regras.json',{cache:'no-store'})).json(); }
+  catch(e){ document.querySelector('.tab.on').innerHTML='<div class="empty">Não consegui ler as regras. Abra o painel pelo atalho <b>iniciar-painel-fiscal.cmd</b>, não pelo arquivo.</div>'; return; }
+  document.querySelectorAll('nav button[data-tab]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab)); });
+  initVenda(); initServ(); initImp();
+  try{
+    const p=await fetch('produtos.json',{cache:'no-store'});
+    if(p.ok){ const L=await p.json(); const frag=document.createDocumentFragment();
+      L.forEach(x=>{ PROD_IDX[x[0]]=x; const o=document.createElement('option'); o.value=x[0]+' — '+x[1]; frag.appendChild(o); });
+      $('lista').appendChild(frag);
+      const t=L.length.toLocaleString('pt-BR')+' produtos do Bling carregados.';
+      $('v-prodInfo').textContent=t+' Ou preencha NCM e origem abaixo.'; $('i-prodInfo').textContent=t+' Ou preencha o NCM abaixo.'; }
+  }catch(e){}
+  if(ONLINE){ $('status').innerHTML='Versão online · CBS/IBS calculados pelo próprio painel · CBS 2027: '+pct(R.aliquotas2027.cbs)+' · regras de '+R.versao.split('-').reverse().join('/'); return; }
+  try{
+    const v=await (await fetch('calculadora/dados-abertos/versao')).json();
+    calcOnline=true; $('status').innerHTML='Calculadora da Receita: <b class="ok">ligada</b> · versão '+v.versaoApp+' · tabelas de '+v.dataVersaoDb.split('-').reverse().join('/')+' · CBS 2027: '+pct(R.aliquotas2027.cbs);
+  }catch(e){ $('status').innerHTML='Calculadora da Receita: <b class="off">desligada</b> · CBS/IBS calculados localmente'; }
+}
+function produtoDe(inputId){ const cod=$(inputId).value.split(' — ')[0].trim(); return PROD_IDX[cod]||null; }
+
+/* ---------- VENDA ---------- */
+function initVenda(){
+  for(const [k,n] of Object.entries(R.naturezas)) $('v-nat').add(new Option(n.nome,k));
+  UFS.forEach(u=>$('v-uf').add(new Option(u,u)));
+  $('v-nat').onchange=ajustaVenda; $('v-uf').onchange=sugereST;
+  $('v-ncm').onchange=()=>{ $('v-ncm').value=fmtNcm($('v-ncm').value); sugereIpiVenda(); sugereST(); };
+  $('v-busca').onchange=()=>{ const p=produtoDe('v-busca');
+    if(!p){ $('v-prodInfo').textContent='Produto não encontrado no cadastro. Preencha NCM e origem.'; return; }
+    const [c,n,pr,o,ncm,g]=p; $('v-ncm').value=fmtNcm(ncm); $('v-origem').value=String(o); if(pr>0) $('v-unit').value=pr;
+    $('v-prodInfo').innerHTML='<div class="prod"><b>'+n+'</b><br>NCM '+fmtNcm(ncm)+' · origem '+o+(g?' · grupo '+g:'')+(pr>0?' · preço '+brl(pr):' · informe o valor')+'</div>';
+    sugereIpiVenda(); sugereST(); };
+  $('v-calc').onclick=calcVenda;
+  ajustaVenda();
+}
+function ajustaVenda(){
+  const n=R.naturezas[$('v-nat').value];
+  $('v-uf').disabled = n.tipo==='interna' || n.tipo==='exportacao';
+  if(n.tipo==='interna') $('v-uf').value='SP';
+  if(n.tipo!=='interna' && $('v-uf').value==='SP') $('v-uf').value='MG';
+  $('v-clibox').classList.toggle('hide', n.tipo==='naoContribuinte' || n.tipo==='exportacao');
+  if(n.st) $('v-dest').value='revenda';
+  $('v-stbox').classList.toggle('hide', !n.st);
+  sugereST();
+}
+function sugereIpiVenda(){
+  const a=porNcm(R.ipi2026,fmtNcm($('v-ncm').value));
+  if(a===null) $('v-ipiHint').textContent='NCM sem regra de IPI nas naturezas do Bling. Informe a alíquota da TIPI.';
+  else { $('v-ipi').value=a; $('v-ipiHint').textContent='Alíquota usada hoje nas regras do Bling para este NCM.'; }
+}
+function regraST(ncm){ return R.st.regras.find(r=>r.ncm.includes(ncm))||null; }
+function sugereST(){
+  const n=R.naturezas[$('v-nat').value]; if(!n.st) return;
+  const ncm=fmtNcm($('v-ncm').value), rg=regraST(ncm), uf=$('v-uf').value;
+  if(rg) $('v-mva').value=rg.mva;
+  $('v-aST').value = n.tipo==='interna' ? (rg?rg.aliq:R.icmsSP.padrao) : (R.difal.interna[uf]||18);
+  $('v-stHint').textContent = (rg?'MVA e alíquota da regra da 5403 no Bling para este NCM. ':'NCM sem regra de ST na 5403: confira MVA e alíquota. ')+
+    (n.tipo==='interestadual'?'Fora de SP o painel usa a MVA ajustada e a alíquota interna do destino. '+R.st.obs6403:'');
+}
+function aliqIcms(nat,uf,origem,ncm){
+  const t=R.naturezas[nat].tipo;
+  if(t==='exportacao') return {a:0, nota:'Exportação: ICMS não incide (CST 41).'};
+  if(t==='interna') return R.icmsSP.doze.includes(ncm)? {a:12, nota:'SP: alíquota de 12% para este NCM (regra da 5102).'} : {a:R.icmsSP.padrao, nota:'SP: alíquota padrão de 18%.'};
+  if(R.interestadual.importadoOrigens.includes(+origem)) return {a:R.interestadual.importado, nota:'Interestadual com produto importado (origem '+origem+'): 4% (Res. Senado 13/2012).'};
+  return R.interestadual.doze.includes(uf)? {a:12, nota:'Interestadual para '+uf+': 12%.'} : {a:7, nota:'Interestadual para '+uf+': 7%.'};
+}
+function entradasVenda(){
+  const nat=$('v-nat').value, n=R.naturezas[nat];
+  return {nat,n,tipo:n.tipo,st:n.st,uf:$('v-uf').value,ncm:fmtNcm($('v-ncm').value),origem:+$('v-origem').value,
+    qtd:num('v-qtd'),unit:num('v-unit'),frete:num('v-frete'),desc:num('v-desc'),ipi:num('v-ipi'),
+    dest:(n.tipo==='naoContribuinte')?'naoContribuinte':(n.tipo==='exportacao'?'exterior':$('v-dest').value),
+    reg:$('v-reg').value,mva:num('v-mva'),aST:num('v-aST')};
+}
+function icmsVenda(e,vOp,ipi){
+  const ic=aliqIcms(e.nat,e.uf,e.origem,e.ncm);
+  const ipiNaBase = (e.dest==='consumo'||e.dest==='naoContribuinte');
+  const base=vOp+(ipiNaBase?ipi:0);
+  const icms=r2(base*ic.a/100);
+  let difal=0,fcp=0,aInt=null,aFcp=0;
+  if(e.tipo==='naoContribuinte'){ aInt=R.difal.interna[e.uf]; aFcp=R.difal.fcp[e.uf]||0; difal=r2(base*Math.max(aInt-ic.a,0)/100); fcp=r2(base*aFcp/100); }
+  let st=0,baseST=0,mvaAj=0;
+  if(e.st){
+    mvaAj = e.tipo==='interna' ? e.mva : ((1+e.mva/100)*(1-ic.a/100)/(1-e.aST/100)-1)*100;
+    baseST=r2((vOp+ipi)*(1+mvaAj/100)); st=Math.max(r2(baseST*e.aST/100-icms),0);
+  }
+  return {aIcms:ic.a,nota:ic.nota,base,icms,difal,fcp,aInt,aFcp,st,baseST,mvaAj,ipiNaBase};
+}
+function creditoCliente(e,c,ano){
+  // créditos que o cliente recupera; devolve {valor, txt}
+  if(e.dest==='naoContribuinte'||e.dest==='exterior') return {valor:0,txt:'sem créditos'};
+  let v=0,t=[];
+  const revInd = e.dest==='revenda'||e.dest==='industrializacao';
+  if(revInd && !e.st){ v+=c.icms; t.push('ICMS'); }
+  if(e.dest==='industrializacao' && c.ipi){ v+=c.ipi; t.push('IPI'); }
+  if(ano===2026 && e.reg==='real' && revInd){ const b=c.total-(c.st||0)-(revInd&&!e.st?c.icms:0)-(e.dest==='industrializacao'?c.ipi:0); const pc=r2(b*R.clientes.pisCofinsNaoCumulativo/100); v+=pc; t.push('PIS/Cofins 9,25%'); }
+  if(ano===2027 && e.reg!=='simples'){ v+=c.cbs+c.ibs; t.push('CBS/IBS'); }
+  return {valor:r2(v),txt:t.length?'crédito de '+t.join(', '):'sem créditos'};
+}
+function venda2026(e){
+  const vProd=r2(e.qtd*e.unit), vOp=r2(vProd+e.frete-e.desc), exp=e.tipo==='exportacao';
+  const ipi=exp?0:r2(vOp*e.ipi/100);
+  const t=icmsVenda(e,vOp,ipi);
+  const basePC=vOp-t.icms;
+  const pis=exp?0:r2(basePC*R.aliquotas2026.pis/100), cof=exp?0:r2(basePC*R.aliquotas2026.cofins/100);
+  const baseIC=vOp-t.icms-pis-cof;
+  const cbs=exp?0:r2(baseIC*R.aliquotas2026.cbs/100), ibs=exp?0:r2(baseIC*R.aliquotas2026.ibs/100);
+  const total=r2(vOp+ipi+t.st), recolhe=r2(ipi+t.icms+t.difal+t.fcp+t.st+pis+cof);
+  const c={vProd,vOp,ipi,...t,pis,cof,cbs,ibs,total,recolhe,liquida:r2(total-recolhe)};
+  const cr=creditoCliente(e,{...c,cbs:0,ibs:0},2026); c.credito=cr.valor; c.creditoTxt=cr.txt; c.custoCli=r2(total-cr.valor);
+  return c;
+}
+async function venda2027(e,vProd){
+  const vOp=r2(vProd+e.frete-e.desc);
+  const t=icmsVenda(e,vOp,0);
+  let base=r2(vOp-t.icms-t.difal-t.fcp), avisos=[];
+  if(calcOnline){ try{ const b=await post('calculadora/base-calculo/base-calculo-unificada',{anoFatoGerador:2027,tipoDocumento:55,natureza:'bem',vProd,vFrete:e.frete,vSeg:0,vOutro:0,vDesc:e.desc,vICMS:t.icms,vICMSUFDest:t.difal,vFCPUFDest:t.fcp,vFCP:0}); if(b.baseRG!=null) base=b.baseRG; }catch(x){} }
+  const ci=await cbsIbs({ncm:e.ncm,cst:e.n.cst2027,cct:e.n.cClassTrib2027},base);
+  const total=r2(vOp+t.st+ci.cbs+ci.ibs), recolhe=r2(t.icms+t.difal+t.fcp+t.st+ci.cbs+ci.ibs);
+  const c={vProd,vOp,ipi:0,...t,pis:0,cof:0,baseCbs:base,cbs:ci.cbs,ibs:ci.ibs,total,recolhe,liquida:r2(total-recolhe),ci};
+  const cr=creditoCliente(e,c,2027); c.credito=cr.valor; c.creditoTxt=cr.txt; c.custoCli=r2(total-cr.valor);
+  return c;
+}
+function precoLiquidaVenda(e,c26){
+  const t=icmsVenda(e,1,0);
+  const k=1 - t.aIcms/100 - (e.tipo==='naoContribuinte'? (Math.max(t.aInt-t.aIcms,0)+t.aFcp)/100 : 0);
+  // ST é repassado (entra no total e no recolhido), não afeta a receita líquida
+  return r2(c26.liquida/k - e.frete + e.desc);
+}
+async function calcVenda(){
+  const e=entradasVenda();
+  if(e.qtd<=0||e.unit<=0){ $('v-out').innerHTML='<div class="empty">Informe quantidade e valor unitário.</div>'; return; }
+  $('v-out').innerHTML='<div class="empty">Calculando…</div>';
+  const a=venda2026(e);
+  const modo=radio('v-preco'); let vProd27=a.vProd;
+  if(modo==='liquida') vProd27=precoLiquidaVenda(e,a);
+  if(modo==='manual'){ const u=num('v-unit27'); if(u>0) vProd27=r2(u*e.qtd); }
+  const b=await venda2027(e,vProd27);
+  const L=[
+    {t:'Valor dos produtos',a:a.vProd,b:b.vProd,obs:modo==='igual'?'':'2027 com o preço ajustado'},
+    {t:'Frete − desconto',a:r2(e.frete-e.desc),b:r2(e.frete-e.desc)},
+    {t:'IPI',a:a.ipi,b:b.ipi,obs:pct(e.ipi)+' em 2026; zero em 2027'},
+    {t:'ICMS próprio',a:a.icms,b:b.icms,obs:pct(a.aIcms)+' sobre '+brl(a.base)+' (2026) e '+brl(b.base)+' (2027)'+(a.ipiNaBase?'; IPI na base em 2026':'')}
+  ];
+  if(e.st) L.push({t:'ICMS-ST',a:a.st,b:b.st,obs:'MVA '+pct(a.mvaAj)+(e.tipo==='interestadual'?' (ajustada)':'')+', alíquota '+pct(e.aST)+'; base '+brl(a.baseST)+' (2026) e '+brl(b.baseST)+' (2027)'});
+  if(e.tipo==='naoContribuinte'){ L.push({t:'DIFAL ('+e.uf+')',a:a.difal,b:b.difal,obs:'interna '+pct(a.aInt)+' − '+pct(a.aIcms)}); if(a.aFcp) L.push({t:'FCP ('+e.uf+')',a:a.fcp,b:b.fcp,obs:pct(a.aFcp)}); }
+  L.push({t:'PIS',a:a.pis,b:b.pis,obs:'0,65% em 2026; extinto em 2027'},{t:'Cofins',a:a.cof,b:b.cof,obs:'3% em 2026; extinta em 2027'});
+  L.push({t:'CBS',a:a.cbs,b:b.cbs,info:true,obs:'2026: 0,9% só informativo · 2027: '+pct(R.aliquotas2027.cbs)+' sobre '+brl(b.baseCbs)});
+  L.push({t:'IBS',a:a.ibs,b:b.ibs,info:true,obs:'2026: 0,1% só informativo · 2027: 0,05% UF + 0,05% município'});
+  L.push({t:'Total da nota (pago pelo cliente)',a:a.total,b:b.total,sum:true});
+  L.push({t:'Tributos recolhidos pela Ennova',a:a.recolhe,b:b.recolhe,obs:'inclui o ICMS-ST retido, quando houver'});
+  L.push({t:'Receita líquida da Ennova',a:a.liquida,b:b.liquida,sum:true,bom:true,obs:'total da nota − tributos recolhidos'});
+  if(e.dest!=='exterior'){
+    L.push({sec:'Visão do cliente'});
+    L.push({t:'Créditos que o cliente recupera',a:a.credito,b:b.credito,bom:true,obs:'2026: '+a.creditoTxt+' · 2027: '+b.creditoTxt});
+    L.push({t:'Custo efetivo para o cliente',a:a.custoCli,b:b.custoCli,sum:true,obs:'total da nota − créditos'});
+  }
+  const ns=[a.nota];
+  if(a.ipiNaBase && e.dest==='consumo') ns.push('Uso e consumo: o IPI entra na base do ICMS. Na revenda e na industrialização não entra (no Bling hoje entra sempre, porque "consumidor final" está ligado).');
+  if(e.tipo==='interestadual' && e.dest==='consumo') ns.push('Venda para uso e consumo de contribuinte de outro estado: o DIFAL é recolhido pelo cliente, não pela Ennova.');
+  if(e.tipo==='interestadual' && R.interestadual.importadoOrigens.includes(e.origem)) ns.push('Na 6102 o Bling aplica 4% por lista de NCM, não pela origem. Confira se este NCM está na lista.');
+  if(!e.st && e.dest==='revenda' && regraST(e.ncm)) ns.push('Este NCM tem ICMS-ST na regra da 5403. Venda para revenda dentro de SP deve usar a 5403.');
+  if(e.st && e.tipo==='interestadual') ns.push(R.st.obs6403);
+  if(e.st) ns.push('Com ST, o cliente não credita o ICMS: o imposto da revenda já foi pago na compra.');
+  if(e.dest!=='exterior' && e.dest!=='naoContribuinte') ns.push(R.clientes.obs);
+  if(porNcm(R.ipi2026,e.ncm)===null && e.tipo!=='exportacao') ns.push('IPI de 2026 informado manualmente: este NCM não tem regra nas naturezas do Bling.');
+  ns.push(...b.ci.avisos);
+  $('v-out').innerHTML=kpis([
+      {l:'Total da nota em 2027',v:brl(b.total),d:dif(a.total,b.total)+' vs 2026'},
+      {l:'Receita líquida em 2027',v:brl(b.liquida),d:dif(a.liquida,b.liquida,true)+' vs 2026'},
+      e.dest==='exterior'?{l:'CBS + IBS',v:brl(0),d:'Exportação imune (410004)'}:{l:'Custo efetivo do cliente em 2027',v:brl(b.custoCli),d:dif(a.custoCli,b.custoCli)+' vs 2026'}
+    ])+'<div class="card"><h2>'+e.n.nome+(e.tipo==='interna'||e.tipo==='exportacao'?'':' · cliente em '+e.uf)+(e.ncm?' · NCM '+e.ncm:'')+'</h2>'+tabela(L)+
+    notas(ns,'2027: CBS de '+pct(R.aliquotas2027.cbs)+' e IBS de 0,1% por fora, sobre o valor sem ICMS, DIFAL e FCP; CST '+e.n.cst2027+', cClassTrib '+e.n.cClassTrib2027+'. Cálculo: '+fonteTxt(b.ci)+'.')+memoria(b.ci)+'</div>';
+}
+
+/* ---------- SERVIÇOS ---------- */
+function initServ(){
+  R.servicos.itens.forEach(s=>$('s-serv').add(new Option(s.nome,s.id)));
+  $('s-iss').value=R.servicos.iss;
+  $('s-serv').onchange=ajustaServ; $('s-calc').onclick=calcServ; ajustaServ();
+}
+function servAtual(){ return R.servicos.itens.find(s=>s.id===$('s-serv').value); }
+function ajustaServ(){
+  const s=servAtual(); const sel=$('s-indop'); sel.innerHTML='';
+  s.indOp.forEach(o=>sel.add(new Option(o.cod+' - '+o.nome,o.cod)));
+  $('s-servInfo').textContent='NBS '+s.nbs+(s.codMun?' · código municipal '+s.codMun:'')+' · CST '+R.servicos.cst2027+' · cClassTrib '+R.servicos.cClassTrib2027;
+}
+async function calcServ(){
+  const s=servAtual(), v=r2(num('s-valor')-num('s-desc')), aIss=num('s-iss')/100, reg=$('s-reg').value;
+  if(v<=0){ $('s-out').innerHTML='<div class="empty">Informe o valor do serviço.</div>'; return; }
+  $('s-out').innerHTML='<div class="empty">Calculando…</div>';
+  // 2026
+  const iss=r2(v*aIss), pis=r2(v*R.aliquotas2026.pis/100), cof=r2(v*R.aliquotas2026.cofins/100);
+  const b26=r2(v-iss-pis-cof), cbs26=r2(b26*R.aliquotas2026.cbs/100), ibs26=r2(b26*R.aliquotas2026.ibs/100);
+  const a={v,iss,pis,cof,cbs:cbs26,ibs:ibs26,total:v,recolhe:r2(iss+pis+cof)}; a.liquida=r2(a.total-a.recolhe);
+  // 2027: preço
+  const c=(R.aliquotas2027.cbs+R.aliquotas2027.ibsEstadual+R.aliquotas2027.ibsMunicipal)/100;
+  const modo=radio('s-preco'); let v27=v;
+  if(modo==='total') v27=r2(v/(1+(1-aIss)*c));
+  if(modo==='liquida') v27=r2(a.liquida/(1-aIss));
+  const iss27=r2(v27*aIss);
+  let base=r2(v27-iss27);
+  if(calcOnline){ try{ const bb=await post('calculadora/base-calculo/base-calculo-unificada-nfse',{anoFatoGerador:2027,opSimpNac:'1',situacao:'comum',vServ:v27,vDescIncond:0,vISSQN:iss27,vPIS:0,vCOFINS:0}); if(bb.baseRG!=null) base=bb.baseRG; }catch(x){} }
+  const ci=await cbsIbs({nbs:s.nbs,cst:R.servicos.cst2027,cct:R.servicos.cClassTrib2027},base);
+  const b={v:v27,iss:iss27,pis:0,cof:0,cbs:ci.cbs,ibs:ci.ibs,total:r2(v27+ci.cbs+ci.ibs),recolhe:r2(iss27+ci.cbs+ci.ibs)}; b.liquida=r2(b.total-b.recolhe);
+  // cliente
+  const pj = reg!=='pf';
+  a.credito = (reg==='real') ? r2(v*R.clientes.pisCofinsNaoCumulativo/100) : 0;
+  b.credito = (pj && reg!=='simples') ? r2(b.cbs+b.ibs) : 0;
+  a.custo=r2(a.total-a.credito); b.custo=r2(b.total-b.credito);
+  const L=[
+    {t:'Valor do serviço',a:a.v,b:b.v,obs:modo==='igual'?'':'2027 com o preço ajustado'},
+    {t:'ISS',a:a.iss,b:b.iss,obs:pct(aIss*100)+' por dentro, nos dois anos'},
+    {t:'PIS',a:a.pis,b:b.pis,obs:'0,65% em 2026; extinto em 2027'},
+    {t:'Cofins',a:a.cof,b:b.cof,obs:'3% em 2026; extinta em 2027'},
+    {t:'CBS',a:a.cbs,b:b.cbs,info:true,obs:'2026: 0,9% só informativo · 2027: '+pct(R.aliquotas2027.cbs)+' sobre '+brl(base)+' (serviço − ISS)'},
+    {t:'IBS',a:a.ibs,b:b.ibs,info:true,obs:'2026: 0,1% só informativo · 2027: 0,05% UF + 0,05% município'},
+    {t:'Total cobrado do cliente',a:a.total,b:b.total,sum:true},
+    {t:'Tributos recolhidos pela Ennova',a:a.recolhe,b:b.recolhe},
+    {t:'Receita líquida da Ennova',a:a.liquida,b:b.liquida,sum:true,bom:true,obs:'IRPJ e CSLL do lucro presumido não mudam e ficam fora da conta'},
+    {sec:'Visão do cliente'},
+    {t:'Créditos que o cliente recupera',a:a.credito,b:b.credito,bom:true,obs:'2026: PIS/Cofins 9,25% só no lucro real, se o serviço for insumo · 2027: CBS/IBS no regime regular'},
+    {t:'Custo efetivo para o cliente',a:a.custo,b:b.custo,sum:true,obs:'total − créditos'}
+  ];
+  const indop=$('s-indop').value;
+  const ns=[
+    'Indicador de operação '+indop+': '+(s.indOp.find(o=>o.cod===indop)||{}).nome+'. Em 2027 a alíquota do IBS é a mesma em todo o país, então o local só muda para quem fica o imposto.',
+    'Retenções na fonte (caixa): em 2026 o cliente PJ retém 4,65% (PIS, Cofins, CSLL) e 1,5% de IR. Em 2027 as retenções de PIS e Cofins acabam; CSLL e IR continuam.',
+    reg==='simples'?'Cliente do Simples Nacional: o painel não considera crédito de CBS/IBS.':'',
+    reg==='pf'?'Pessoa física não recupera crédito: paga o total.':'',
+    ...ci.avisos
+  ];
+  $('s-out').innerHTML=kpis([
+      {l:'Total cobrado em 2027',v:brl(b.total),d:dif(a.total,b.total)+' vs 2026'},
+      {l:'Receita líquida em 2027',v:brl(b.liquida),d:dif(a.liquida,b.liquida,true)+' vs 2026'},
+      {l:'Custo efetivo do cliente em 2027',v:brl(b.custo),d:dif(a.custo,b.custo)+' vs 2026'}
+    ])+'<div class="card"><h2>'+s.nome+' · NBS '+s.nbs+'</h2>'+tabela(L)+
+    notas(ns,'2027: CBS de '+pct(R.aliquotas2027.cbs)+' e IBS de 0,1% por fora, sobre o serviço sem o ISS; CST '+R.servicos.cst2027+', cClassTrib '+R.servicos.cClassTrib2027+'. Cálculo: '+fonteTxt(ci)+'.')+memoria(ci)+'</div>';
+}
+
+/* ---------- IMPORTAÇÃO ---------- */
+function initImp(){
+  $('i-ncm').onchange=()=>{ $('i-ncm').value=fmtNcm($('i-ncm').value); sugereImp(); };
+  $('i-busca').onchange=()=>{ const p=produtoDe('i-busca');
+    if(!p){ $('i-prodInfo').textContent='Produto não encontrado no cadastro. Preencha o NCM.'; return; }
+    const [c,n,pr,o,ncm,g]=p; $('i-ncm').value=fmtNcm(ncm);
+    $('i-prodInfo').innerHTML='<div class="prod"><b>'+n+'</b><br>NCM '+fmtNcm(ncm)+' · origem '+o+(g?' · grupo '+g:'')+'</div>'; sugereImp(); };
+  $('i-calc').onclick=calcImp;
+  $('i-pis').value=R.importacao.pis; $('i-cof').value=R.importacao.cofins; $('i-icms').value=R.importacao.icmsPadrao;
+}
+function sugereImp(){
+  const ncm=fmtNcm($('i-ncm').value), I=R.importacao, falta=[];
+  const ii=porNcm(I.ii,ncm), ipi=porNcm(I.ipi,ncm);
+  if(ii!==null) $('i-ii').value=ii; else falta.push('II');
+  if(ipi!==null) $('i-ipi').value=ipi; else falta.push('IPI');
+  $('i-cof').value = I.cofinsMaior.ncm.includes(ncm)? I.cofinsMaior.aliq : I.cofins;
+  $('i-icms').value = I.icmsDoze.includes(ncm)? 12 : I.icmsPadrao;
+  $('i-hint').textContent = falta.length? 'NCM sem regra de '+falta.join(' e ')+' na natureza 3102 do Bling: informe a alíquota da DI/TIPI.' : 'Alíquotas preenchidas pelas regras da natureza 3102 do Bling. Confira com a DI.';
+}
+async function calcImp(){
+  const ncm=fmtNcm($('i-ncm').value), va=num('i-va'), desp=num('i-desp');
+  const aII=num('i-ii')/100, aIPI=num('i-ipi')/100, aPIS=num('i-pis')/100, aCOF=num('i-cof')/100, aICMS=num('i-icms')/100;
+  if(va<=0){ $('i-out').innerHTML='<div class="empty">Informe o valor aduaneiro.</div>'; return; }
+  $('i-out').innerHTML='<div class="empty">Calculando…</div>';
+  // 2026
+  const ii=r2(va*aII), ipi=r2((va+ii)*aIPI), pis=r2(va*aPIS), cof=r2(va*aCOF);
+  const bIcms=r2((va+ii+ipi+pis+cof+desp)/(1-aICMS)), icms=r2(bIcms*aICMS);
+  const a={ii,ipi,pis,cof,cbs:0,ibs:0,bIcms,icms};
+  a.pago=r2(ii+ipi+pis+cof+icms); a.credito=r2(ipi+icms); a.custo=r2(va+desp+ii+pis+cof);
+  // 2027
+  const ipi27 = $('i-ipizero').checked? 0 : ipi;
+  const baseCbs=r2(va+ii+desp);
+  const ci=await cbsIbs({ncm,cst:'000',cct:'000001'},baseCbs);
+  const bIcms27=r2((va+ii+ipi27+desp+($('i-icmscbs').checked? ci.cbs+ci.ibs:0))/(1-aICMS)), icms27=r2(bIcms27*aICMS);
+  const b={ii,ipi:ipi27,pis:0,cof:0,cbs:ci.cbs,ibs:ci.ibs,bIcms:bIcms27,icms:icms27};
+  b.pago=r2(ii+ipi27+ci.cbs+ci.ibs+icms27); b.credito=r2(ipi27+icms27+ci.cbs+ci.ibs); b.custo=r2(va+desp+ii);
+  const L=[
+    {t:'Valor aduaneiro',a:va,b:va},
+    {t:'Despesas aduaneiras',a:desp,b:desp,obs:'Siscomex, AFRMM e outras'},
+    {sec:'Tributos pagos no desembaraço'},
+    {t:'Imposto de Importação',a:a.ii,b:b.ii,obs:pct(aII*100)+' · não muda com a reforma'},
+    {t:'IPI-importação',a:a.ipi,b:b.ipi,obs:pct(aIPI*100)+' em 2026'+($('i-ipizero').checked?'; zero em 2027':'; mantido em 2027')},
+    {t:'PIS-Importação',a:a.pis,b:b.pis,obs:pct(aPIS*100)+' em 2026; extinto em 2027'},
+    {t:'Cofins-Importação',a:a.cof,b:b.cof,obs:pct(aCOF*100)+' em 2026; extinta em 2027'},
+    {t:'CBS-importação',a:a.cbs,b:b.cbs,obs:'2027: '+pct(R.aliquotas2027.cbs)+' sobre '+brl(baseCbs)+' (valor aduaneiro + II + despesas)'},
+    {t:'IBS-importação',a:a.ibs,b:b.ibs,obs:'2027: 0,05% UF + 0,05% município'},
+    {t:'ICMS-importação',a:a.icms,b:b.icms,obs:pct(aICMS*100)+' por dentro; base '+brl(a.bIcms)+' (2026) e '+brl(b.bIcms)+' (2027)'+($('i-icmscbs').checked?', com CBS/IBS na base':'')},
+    {t:'Total pago no desembaraço',a:a.pago,b:b.pago,sum:true},
+    {t:'Créditos recuperados depois',a:a.credito,b:b.credito,bom:true,obs:'2026: IPI e ICMS · 2027: IPI, ICMS, CBS e IBS'},
+    {t:'Custo da mercadoria',a:a.custo,b:b.custo,sum:true,obs:'valor aduaneiro + despesas + tributos que não voltam como crédito'}
+  ];
+  const ns=[
+    'A Ennova está no lucro presumido: PIS e Cofins-Importação não dão crédito em 2026 e viram custo. Em 2027, CBS e IBS-importação dão crédito integral.',
+    'Caixa: em 2027 sai mais imposto no desembaraço (CBS de '+pct(R.aliquotas2027.cbs)+'), recuperado como crédito nas apurações seguintes.',
+    $('i-icmscbs').checked?'CBS/IBS na base do ICMS-importação seguem a posição da Sefaz-SP (Respostas à Consulta 32.931/2025 e 33.083/2026). Desmarque para ver o cenário sem.':'',
+    ...ci.avisos
+  ];
+  $('i-out').innerHTML=kpis([
+      {l:'Custo da mercadoria em 2027',v:brl(b.custo),d:dif(a.custo,b.custo)+' vs 2026'},
+      {l:'Pago no desembaraço em 2027',v:brl(b.pago),d:dif(a.pago,b.pago)+' vs 2026'},
+      {l:'Créditos a recuperar em 2027',v:brl(b.credito),d:dif(a.credito,b.credito,true)+' vs 2026'}
+    ])+'<div class="card"><h2>Importação (3102)'+(ncm?' · NCM '+ncm:'')+'</h2>'+tabela(L)+
+    notas(ns,'2027: CST 000, cClassTrib 000001. Cálculo de CBS/IBS: '+fonteTxt(ci)+'.')+memoria(ci)+'</div>';
+}
+init();
+</script>
+</body>
+</html>
