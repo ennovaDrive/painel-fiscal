@@ -1,5 +1,5 @@
 {
-  "versao": "2026-11-24",
+  "versao": "2026-11-27",
   "fonte": "Naturezas de operação do Bling da Ennova lidas em 23/11/2026 (5102, 5403, 6102, 6403, 6108) e Roteiro de atualização do Bling para 2027.",
   "aliquotas2027": { "cbs": 11.2, "ibsEstadual": 0.05, "ibsMunicipal": 0.05, "obs": "CBS = referência do TCU (11,3%) - 0,1 ponto (LC 214, art. 347). Confirmar resolução do Senado." },
   "aliquotas2026": { "cbs": 0.9, "ibs": 0.1, "pis": 0.65, "cofins": 3.0 },
@@ -51,7 +51,7 @@
     ]
   },
   "clientes": {
-    "obs": "Créditos do cliente: em 2026, ICMS na revenda e na industrialização, IPI só na industrialização e PIS/Cofins de 9,25% só no lucro real (não cumulativo). Em 2027, CBS e IBS dão crédito integral a quem está no regime regular (lucro real ou presumido), inclusive em uso e consumo; no Simples Nacional, o painel não considera crédito.",
+    "obs": "Créditos do cliente: em 2026, ICMS na revenda, na industrialização e no ativo imobilizado (este em 48 meses), nada em uso e consumo; IPI só na industrialização; PIS/Cofins de 9,25% só no lucro real (no ativo, pela depreciação). Em 2027, CBS e IBS dão crédito integral a quem está no regime regular (lucro real ou presumido), inclusive em uso e consumo e no ativo; no Simples Nacional, o painel não considera crédito.",
     "pisCofinsNaoCumulativo": 9.25
   },
   "servicos": {
