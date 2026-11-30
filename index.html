@@ -307,7 +307,7 @@ async function init(){
   document.querySelectorAll('nav button[data-tab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
     document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab)); });
-  initVenda(); initServ(); initImp(); initXml();
+  initVenda(); initServ(); initImp(); initXml(); carregaNcm27();
   try{
     const p=await fetch('produtos.json',{cache:'no-store'});
     if(p.ok){ const L=await p.json(); const frag=document.createDocumentFragment();
@@ -337,7 +337,18 @@ function initVenda(){
 }
 function itens(){ return [...document.querySelectorAll('#v-itens .item')]; }
 function renumera(){ const L=itens(); L.forEach((el,i)=>{ el.querySelector('.it-tit').textContent='Item '+(i+1); el.querySelector('.it-rm').style.visibility=L.length>1?'visible':'hidden'; }); }
-function hintItem(el){ el.querySelector('.it-hint').textContent=[el._hIpi||'',el._hSt||''].filter(Boolean).join(' '); }
+function hintItem(el){ el._hNcm=avisoNcm(el.querySelector('.it-ncm').value); el.querySelector('.it-hint').textContent=[el._hNcm||'',el._hIpi||'',el._hSt||''].filter(Boolean).join(' '); }
+/* NCM em 2027: lista de NCMs vigentes em 04/01/2027 exportada da calculadora da Receita (ncm2027.json) e códigos especiais da conferência do cadastro (regras.json › ncm2027). */
+let NCM27=null;
+async function carregaNcm27(){ try{ const r=await fetch('ncm2027.json'); if(r.ok){ NCM27=new Set((await r.json()).ncms); itens().forEach(hintItem); if($('i-ncm').value) sugereImp(); } }catch(e){} }
+function avisoNcm(v){
+  const d=String(v||'').replace(/\D/g,''); if(!d) return '';
+  if(d.length!==8) return 'NCM incompleto: precisa de 8 dígitos.';
+  if(NCM27&&!NCM27.has(d)) return 'Atenção: o NCM '+fmtNcm(d)+' não existe na tabela de 2027 da Receita. Corrija no cadastro do Bling.';
+  const esp=(R.ncm2027&&R.ncm2027.especiais[fmtNcm(d)])||[];
+  if(esp.length) return 'NCM aceito em 2027 (cClassTrib 000001). Se o cliente for órgão público comprando bem de soberania, pode usar '+esp.map(c=>c+' ('+R.ncm2027.cClassTrib[c].trat+', '+R.ncm2027.cClassTrib[c].quando+')').join(' ou ')+'.';
+  return '';
+}
 function addItem(pre){
   const el=$('tpl-item').content.firstElementChild.cloneNode(true), q=s=>el.querySelector(s);
   if(pre&&pre.unit) q('.it-unit').value=pre.unit;
@@ -625,7 +636,7 @@ function sugereImp(){
   if(ipi!==null) $('i-ipi').value=ipi; else falta.push('IPI');
   $('i-cof').value = I.cofinsMaior.ncm.includes(ncm)? I.cofinsMaior.aliq : I.cofins;
   $('i-icms').value = I.icmsDoze.includes(ncm)? 12 : I.icmsPadrao;
-  $('i-hint').textContent = falta.length? 'NCM sem regra de '+falta.join(' e ')+' na natureza 3102 do Bling: informe a alíquota da DI/TIPI.' : 'Alíquotas preenchidas pelas regras da natureza 3102 do Bling. Confira com a DI.';
+  $('i-hint').textContent = [avisoNcm(ncm), falta.length? 'NCM sem regra de '+falta.join(' e ')+' na natureza 3102 do Bling: informe a alíquota da DI/TIPI.' : 'Alíquotas preenchidas pelas regras da natureza 3102 do Bling. Confira com a DI.'].filter(Boolean).join(' ');
 }
 async function calcImp(){
   const ncm=fmtNcm($('i-ncm').value), va=num('i-va'), desp=num('i-desp');
@@ -793,6 +804,7 @@ async function confereNota(x,xsd){
     const it={n:det.getAttribute('nItem'),cod:xt(pr,'cProd'),nome:xt(pr,'xProd'),cfop,sit:'ok',msgs:[],vBC:0,uf:0,mun:0,cbs:0};
     const ad=(s,m)=>{ it.msgs.push({s,m}); piora(it,s); piora(r,s); };
     r.itens.push(it);
+    const ncmIt=xt(pr,'NCM'); if(NCM27&&/^\d{8}$/.test(ncmIt)&&!NCM27.has(ncmIt)) ad(al.ano>=2027?'erro':'aviso','NCM '+fmtNcm(ncmIt)+' não existe na tabela de 2027 da Receita.');
     const icms=xe(im,'ICMS'), dif=xe(im,'ICMSUFDest');
     let b=xn(pr,'vProd')+xn(pr,'vFrete')+xn(pr,'vSeg')+xn(pr,'vOutro')-xn(pr,'vDesc')-xn(icms,'vICMS')-xn(icms,'vFCP')-xn(dif,'vICMSUFDest')-xn(dif,'vFCPUFDest');
     if(al.ano===2026) b-=xn(xe(im,'PIS'),'vPIS')+xn(xe(im,'COFINS'),'vCOFINS');

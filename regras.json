@@ -3,6 +3,11 @@
   "fonte": "Naturezas de operação do Bling da Ennova lidas em 23/11/2026 (5102, 5403, 6102, 6403, 6108) e Roteiro de atualização do Bling para 2027.",
   "aliquotas2027": { "cbs": 11.2, "ibsEstadual": 0.05, "ibsMunicipal": 0.05, "obs": "CBS = referência do TCU (11,3%) - 0,1 ponto (LC 214, art. 347). Confirmar resolução do Senado." },
   "aliquotas2026": { "cbs": 0.9, "ibs": 0.1, "pis": 0.65, "cofins": 3.0 },
+  "ncm2027": {
+    "obs": "Conferência do cadastro de 30/11/2026 contra a calculadora da Receita v1.7.2 (NCMs vigentes em 04/01/2027 no arquivo ncm2027.json). Especiais: NCMs da Ennova que estão na lista própria de NCM de um cClassTrib com redução.",
+    "especiais": { "8517.62.41": ["200043"], "8517.62.59": ["200043"], "8517.62.72": ["200043"], "8523.51.90": ["200043"], "9031.80.99": ["200043"] },
+    "cClassTrib": { "200043": { "trat": "redução de 60%", "quando": "venda à administração pública de bens relativos à soberania (Anexo XI da LC 214)" } }
+  },
   "xml": {
     "obs": "CST e cClassTrib esperados por CFOP na NF-e (roteiro do Bling para 2027). Em notas de 2026 a divergência vira aviso; a partir de 2027, erro.",
     "tolerancia": 0.02,
