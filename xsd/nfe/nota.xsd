@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Igual ao nota.xsd da calculadora da Receita (v1.7.2, NT 2025.002 v1.36), com os arquivos na mesma pasta para validar no navegador. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://www.portalfiscal.inf.br/nfe"
+           targetNamespace="http://www.portalfiscal.inf.br/nfe"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+    <xs:include schemaLocation="leiauteNFe_v4.00.xsd"/>
+
+    <xs:element name="enviNFe" type="TEnviNFe"></xs:element>
+    <xs:element name="nfeProc" type="TNfeProc"></xs:element>
+    <xs:element name="NFe" type="TNFe"></xs:element>
+
+</xs:schema>
