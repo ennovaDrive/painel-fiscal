@@ -245,7 +245,7 @@ td.sit{white-space:normal;text-align:left;min-width:200px}
     <div id="x-info" class="hint">Nenhum XML carregado.</div>
     <button class="go" id="x-calc">Conferir</button>
     <button class="add" id="x-limpar">Limpar</button>
-    <div class="hint" style="margin-top:12px">Confere em cada item o grupo IBSCBS (CST e cClassTrib pelo CFOP, base, alíquotas do ano e valores) e, na nota, os totais IBSCBSTot e o vNFTot. Com a calculadora da Receita ligada, também valida o layout pelo schema (XSD) da NF-e. Os XMLs não saem deste computador.</div>
+    <div class="hint" style="margin-top:12px">Confere em cada item o grupo IBSCBS (CST e cClassTrib pelo CFOP, base, alíquotas do ano e valores) e, na nota, os totais IBSCBSTot e o vNFTot. Também valida o layout pelo schema (XSD) da NF-e 4.00 com a NT 2025.002, os mesmos arquivos da calculadora da Receita, direto no navegador. Os XMLs não saem deste computador.</div>
   </section>
   <section><div id="x-out"><div class="card empty">Escolha os arquivos ou cole o XML e clique em Conferir.</div></div></section>
 </main>
@@ -721,13 +721,14 @@ async function confereXml(){
   const lista=[...XML_LISTA,...xmlColados()];
   if(!lista.length){ $('x-out').innerHTML='<div class="card empty">Escolha os arquivos ou cole o XML e clique em Conferir.</div>'; return; }
   $('x-out').innerHTML='<div class="card empty">Conferindo '+lista.length+' XML(s)…</div>';
-  const res=[]; for(const x of lista) res.push(await confereNota(x));
+  const nfes=lista.filter(x=>x.txt&&/<infNFe[\s>]/.test(x.txt));
+  let xsd=null; try{ xsd=await xsdNavegador(nfes); }catch(e){ console.warn('XSD no navegador:',e); }
+  const res=[]; for(const x of lista){ const i=nfes.indexOf(x); res.push(await confereNota(x,xsd&&i>=0?xsd[i]:null)); }
   res.filter(e=>e.ev&&/cancel/i.test(e.ev)).forEach(e=>{ const n=res.find(r=>r.chave&&r.chave===e.evCh); if(n) n.msgs.unshift({s:'aviso',m:'Nota cancelada (o evento de cancelamento está no lote).'}); piora(n,'aviso'); });
   res.sort((a,b)=>SEV[b.sit]-SEV[a.sit]||(+a.nNF||0)-(+b.nNF||0));
   const c={ok:0,aviso:0,erro:0}; res.forEach(r=>c[r.sit]++);
-  const xsd=res.filter(r=>r.xsd).length;
   let h=kpis([
-    {l:'Notas conferidas',v:res.length,d:xsd?'layout validado pela calculadora':(ONLINE?'versão online: sem validação de layout':'calculadora desligada: sem validação de layout')},
+    {l:'Notas conferidas',v:res.length,d:res.some(r=>r.xsd&&r.xsd!=='não verificado')?'com validação do layout (XSD)':'layout não verificado'},
     {l:'Sem divergência',v:c.ok,d:'<span class="down">conferem</span>'},
     {l:'Com aviso',v:c.aviso,d:'ajustar para 2027 ou conferir'},
     {l:'Com erro',v:c.erro,d:c.erro?'<span class="up">valor ou código divergente</span>':'—'}]);
@@ -740,7 +741,34 @@ async function confereXml(){
   $('x-out').innerHTML=h;
 }
 
-async function confereNota(x){
+/* Validação do layout no navegador: xmllint (libxml2 em WebAssembly, pasta xsd/lib) com os mesmos XSD da calculadora da Receita (pasta xsd/nfe). */
+let XSD_FS=null;
+async function xsdNavegador(lista){
+  if(!lista.length) return [];
+  const {validateXML}=await import('./xsd/lib/index-browser.mjs');
+  if(!XSD_FS) XSD_FS=await Promise.all(['nota.xsd','leiauteNFe_v4.00.xsd','tiposBasico_v4.00.xsd','DFeTiposBasicos_v1.00.xsd','xmldsig-core-schema_v1.01.xsd']
+    .map(async n=>{ const r=await fetch('xsd/nfe/'+n); if(!r.ok) throw new Error(n); return {fileName:n,contents:await r.text()}; }));
+  const r=await validateXML({xml:lista.map((x,i)=>({fileName:'nf'+i+'.xml',contents:x.txt})),schema:XSD_FS[0],preload:XSD_FS.slice(1),maxMemoryPages:2048});
+  const out=lista.map(()=>({ok:true,erros:[]}));
+  r.errors.forEach(e=>{ const m=e.loc&&/^nf(\d+)\.xml$/.exec(e.loc.fileName); if(m){ out[+m[1]].ok=false; out[+m[1]].erros.push(e.message); } });
+  if(!r.valid&&out.every(o=>o.ok)) throw new Error(r.rawOutput);
+  return out;
+}
+function traduzXsd(m){
+  return m.replace(/\{http:\/\/www\.portalfiscal\.inf\.br\/nfe\}|\{http:\/\/www\.w3\.org\/2000\/09\/xmldsig#\}/g,'')
+    .replace(/^.*?Schemas validity error : /,'')
+    .replace(/^Element '([^']+)', attribute '([^']+)': /,'$1/@$2: ')
+    .replace(/^Element '([^']+)': /,'$1: ')
+    .replace(/\[facet 'pattern'\] The value '([^']*)' is not accepted by the pattern '([^']*)'\./,"valor '$1' fora do padrão $2")
+    .replace(/\[facet 'enumeration'\] The value '([^']*)' is not an element of the set \{.*\}\./,"valor '$1' não permitido")
+    .replace(/\[facet 'maxLength'\] The value has a length of '(\d+)'; this exceeds the allowed maximum length of '(\d+)'\./,'tamanho $1 acima do máximo de $2')
+    .replace(/\[facet 'minLength'\] The value has a length of '(\d+)'; this underruns the allowed minimum length of '(\d+)'\./,'tamanho $1 abaixo do mínimo de $2')
+    .replace(/Missing child element\(s\)\. Expected is( one of)? \( ?(.*?) ?\)\./,'falta o campo $2')
+    .replace(/This element is not expected\. Expected is( one of)? \( ?(.*?) ?\)\./,'campo fora de ordem ou não previsto; esperado: $2')
+    .replace(/This element is not expected\./,'campo não previsto neste ponto')
+    .replace(/'([^']*)' is not a valid value of the atomic type '([^']*)'\./,"'$1' não é válido para o tipo $2");
+}
+async function confereNota(x,xsd){
   const r={nome:x.nome,sit:'ok',msgs:[],itens:[],nNF:''};
   const add=(s,m)=>{ r.msgs.push({s,m}); piora(r,s); };
   if(x.erro){ add('erro',x.erro); return r; }
@@ -796,7 +824,11 @@ async function confereNota(x){
   const vt=xt(tot,'vNFTot'); r.vNFTot=vt===''?null:+vt;
   if(al.ano===2026){ if(r.vNFTot!=null&&Math.abs(r.vNFTot-r.vNF)>tol) add('aviso','vNFTot '+brl(r.vNFTot)+' diferente do vNF '+brl(r.vNF)+' (em 2026 o IBS/CBS não é cobrado).'); }
   else{ const e=r2(r.vNF+(r.T?r.T.ibs+r.T.cbs:0)); if(r.vNFTot==null) add('aviso','Nota sem vNFTot.'); else if(Math.abs(r.vNFTot-e)>tol) add('aviso','vNFTot '+brl(r.vNFTot)+' ≠ vNF + IBS + CBS ('+brl(e)+'). Confirmar com o contador.'); }
-  if(calcOnline){
+  if(xsd){
+    r.xsd=xsd.ok?'válido':'inválido';
+    if(!xsd.ok){ const L=xsd.erros.map(traduzXsd); add('erro','Layout reprovado no schema (XSD) da NF-e: '+L.slice(0,3).join(' | ')+(L.length>3?' (e mais '+(L.length-3)+')':'')); }
+  }
+  else if(calcOnline){
     try{
       const resp=await fetch('calculadora/xml/validate?tipo=nfe&subtipo=nota',{method:'POST',headers:{'Content-Type':'application/xml'},body:x.txt});
       const t=(await resp.text()).trim(); let det='';
