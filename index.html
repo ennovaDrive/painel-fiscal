@@ -8,12 +8,12 @@
 :root{
   --bg:#f6f7f9; --card:#ffffff; --ink:#1d2430; --muted:#5d6878; --line:#dde2ea;
   --accent:#0b6e4f; --accent-soft:#e3f2ec; --warn:#9a5b00; --warn-soft:#fff4e0;
-  --bad:#a3262a; --good:#0b6e4f; --head:#eef1f5;
+  --bad:#a3262a; --good:#0b6e4f; --head:#eef1f5; --bad-soft:#fbe9ea;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#14181f; --card:#1c222b; --ink:#e6e9ee; --muted:#9aa5b4; --line:#2e3642;
     --accent:#4cc79a; --accent-soft:#183a2e; --warn:#f0b35a; --warn-soft:#3a2c14;
-    --bad:#f08080; --good:#4cc79a; --head:#232a35; }
+    --bad:#f08080; --good:#4cc79a; --head:#232a35; --bad-soft:#3a1c1e; }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
@@ -69,6 +69,14 @@ pre{white-space:pre-wrap;font-size:12px;background:var(--head);padding:10px;bord
 #v-itens:not(.st) .so-st{display:none}
 button.add{margin-top:10px;width:100%;padding:7px;border:1px dashed var(--line);border-radius:6px;background:none;color:var(--accent);font:inherit;cursor:pointer}
 table.itens td,table.itens th{font-size:12px;padding:6px 8px}
+textarea{width:100%;min-height:150px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:12px/1.4 Consolas,monospace;resize:vertical}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.badge.ok{background:var(--accent-soft);color:var(--accent)} .badge.av{background:var(--warn-soft);color:var(--warn)} .badge.er{background:var(--bad-soft);color:var(--bad)}
+.note.er{background:var(--bad-soft);color:var(--bad)}
+details.nfe{margin:0 0 12px} details.nfe>summary{color:var(--ink);font-size:13px;line-height:1.7}
+details.nfe .muted{color:var(--muted)}
+.scroll{overflow-x:auto}
+td.sit{white-space:normal;text-align:left;min-width:200px}
 </style>
 </head>
 <body>
@@ -82,7 +90,7 @@ table.itens td,table.itens th{font-size:12px;padding:6px 8px}
   <button data-tab="serv">Serviços (NFS-e)</button>
   <button data-tab="imp">Importação</button>
   <button disabled title="Próximo módulo">Consulta de códigos</button>
-  <button disabled title="Próximo módulo">Conferência de XML</button>
+  <button data-tab="xml">Conferência de XML</button>
 </nav>
 <datalist id="lista"></datalist>
 
@@ -225,6 +233,23 @@ table.itens td,table.itens th{font-size:12px;padding:6px 8px}
   <section><div id="i-out" class="card"><div class="empty">Escolha o produto e o valor aduaneiro, e clique em Calcular.</div></div></section>
 </main>
 
+<!-- ================= CONFERÊNCIA DE XML ================= -->
+<main class="tab grid" id="tab-xml">
+  <section class="card" aria-label="XMLs para conferir">
+    <h2>XMLs de NF-e emitidas</h2>
+    <label for="x-arq">Arquivos .xml ou o .zip exportado do Bling</label>
+    <input id="x-arq" type="file" accept=".xml,.zip" multiple>
+    <div class="hint">No Bling: Notas fiscais › marcar as notas › Mais ações › Exportar XML.</div>
+    <label for="x-txt">Ou cole o conteúdo do XML (um ou vários)</label>
+    <textarea id="x-txt" spellcheck="false" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;&lt;nfeProc …"></textarea>
+    <div id="x-info" class="hint">Nenhum XML carregado.</div>
+    <button class="go" id="x-calc">Conferir</button>
+    <button class="add" id="x-limpar">Limpar</button>
+    <div class="hint" style="margin-top:12px">Confere em cada item o grupo IBSCBS (CST e cClassTrib pelo CFOP, base, alíquotas do ano e valores) e, na nota, os totais IBSCBSTot e o vNFTot. Com a calculadora da Receita ligada, também valida o layout pelo schema (XSD) da NF-e. Os XMLs não saem deste computador.</div>
+  </section>
+  <section><div id="x-out"><div class="card empty">Escolha os arquivos ou cole o XML e clique em Conferir.</div></div></section>
+</main>
+
 <script>
 const UFS=["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
 let R=null, PROD_IDX={}, calcOnline=false;
@@ -282,7 +307,7 @@ async function init(){
   document.querySelectorAll('nav button[data-tab]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
     document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab)); });
-  initVenda(); initServ(); initImp();
+  initVenda(); initServ(); initImp(); initXml();
   try{
     const p=await fetch('produtos.json',{cache:'no-store'});
     if(p.ok){ const L=await p.json(); const frag=document.createDocumentFragment();
@@ -647,6 +672,163 @@ async function calcImp(){
     ])+'<div class="card"><h2>Importação (3102)'+(ncm?' · NCM '+ncm:'')+'</h2>'+tabela(L)+
     notas(ns,'2027: CST 000, cClassTrib 000001. Cálculo de CBS/IBS: '+fonteTxt(ci)+'.')+memoria(ci)+'</div>';
 }
+/* ---------- CONFERÊNCIA DE XML ---------- */
+let XML_LISTA=[];
+const SEV={ok:0,aviso:1,erro:2};
+const piora=(o,s)=>{ if(SEV[s]>SEV[o.sit]) o.sit=s; };
+const xe=(el,tag)=>el? el.getElementsByTagName(tag)[0]||null : null;
+const xt=(el,tag)=>{ const n=xe(el,tag); return n? n.textContent.trim() : ''; };
+const xn=(el,tag)=>+xt(el,tag)||0;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function initXml(){
+  $('x-arq').onchange=async e=>{
+    for(const f of [...e.target.files]){
+      if(/\.zip$/i.test(f.name)){ try{ (await unzip(await f.arrayBuffer())).forEach(z=>XML_LISTA.push(z)); }catch(x){ XML_LISTA.push({nome:f.name,erro:'O arquivo ZIP não pôde ser aberto.'}); } }
+      else XML_LISTA.push({nome:f.name,txt:await f.text()});
+    }
+    e.target.value=''; xmlInfo();
+  };
+  $('x-txt').oninput=xmlInfo;
+  $('x-calc').onclick=confereXml;
+  $('x-limpar').onclick=()=>{ XML_LISTA=[]; $('x-txt').value=''; xmlInfo(); $('x-out').innerHTML='<div class="card empty">Escolha os arquivos ou cole o XML e clique em Conferir.</div>'; };
+}
+async function unzip(buf){
+  const dv=new DataView(buf), u8=new Uint8Array(buf), out=[];
+  let e=buf.byteLength-22; while(e>=0&&dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('zip');
+  let p=dv.getUint32(e+16,true); const n=dv.getUint16(e+10,true);
+  for(let i=0;i<n;i++){
+    const met=dv.getUint16(p+10,true), csz=dv.getUint32(p+20,true), fl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), off=dv.getUint32(p+42,true);
+    const nome=new TextDecoder().decode(u8.subarray(p+46,p+46+fl));
+    const ini=off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true), dados=u8.subarray(ini,ini+csz);
+    if(/\.xml$/i.test(nome)){
+      if(met===0) out.push({nome,txt:new TextDecoder().decode(dados)});
+      else if(met===8) out.push({nome,txt:await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()});
+    }
+    p+=46+fl+xl+cl;
+  }
+  return out;
+}
+function xmlColados(){ const t=$('x-txt').value.trim(); if(!t) return []; return t.split(/(?=<\?xml)/).map(s=>s.trim()).filter(Boolean).map((s,i)=>({nome:'XML colado '+(i+1),txt:s})); }
+function xmlInfo(){ const a=XML_LISTA.length, b=xmlColados().length; $('x-info').textContent=(a+b)? [a?a+' arquivo(s)':'',b?b+' colado(s)':''].filter(Boolean).join(' + ')+' prontos para conferir.' : 'Nenhum XML carregado.'; }
+function aliqAno(ano){
+  if(ano<=2026){ const a=R.aliquotas2026; return {ano:2026,uf:a.ibs,mun:0,cbs:a.cbs}; }
+  const a=R.aliquotas2027; return {ano:2027,uf:a.ibsEstadual,mun:a.ibsMunicipal,cbs:a.cbs};
+}
+function classEsperada(cfop){ for(const [cct,v] of Object.entries(R.xml.cfopClass)) if(v.cfops.includes(cfop)) return {cct,cst:v.cst,desc:v.desc}; return null; }
+
+async function confereXml(){
+  const lista=[...XML_LISTA,...xmlColados()];
+  if(!lista.length){ $('x-out').innerHTML='<div class="card empty">Escolha os arquivos ou cole o XML e clique em Conferir.</div>'; return; }
+  $('x-out').innerHTML='<div class="card empty">Conferindo '+lista.length+' XML(s)…</div>';
+  const res=[]; for(const x of lista) res.push(await confereNota(x));
+  res.filter(e=>e.ev&&/cancel/i.test(e.ev)).forEach(e=>{ const n=res.find(r=>r.chave&&r.chave===e.evCh); if(n) n.msgs.unshift({s:'aviso',m:'Nota cancelada (o evento de cancelamento está no lote).'}); piora(n,'aviso'); });
+  res.sort((a,b)=>SEV[b.sit]-SEV[a.sit]||(+a.nNF||0)-(+b.nNF||0));
+  const c={ok:0,aviso:0,erro:0}; res.forEach(r=>c[r.sit]++);
+  const xsd=res.filter(r=>r.xsd).length;
+  let h=kpis([
+    {l:'Notas conferidas',v:res.length,d:xsd?'layout validado pela calculadora':(ONLINE?'versão online: sem validação de layout':'calculadora desligada: sem validação de layout')},
+    {l:'Sem divergência',v:c.ok,d:'<span class="down">conferem</span>'},
+    {l:'Com aviso',v:c.aviso,d:'ajustar para 2027 ou conferir'},
+    {l:'Com erro',v:c.erro,d:c.erro?'<span class="up">valor ou código divergente</span>':'—'}]);
+  h+=res.map(htmlNota).join('');
+  h+='<div class="card">'+notas([
+    'Base esperada por item: produtos + frete + seguro + outras − desconto − ICMS − FCP − DIFAL − FCP do destino'+(res.some(r=>r.al&&r.al.ano===2026)?'; em 2026 também − PIS − Cofins':'')+' (LC 214, art. 12, e regras de transição).',
+    'Alíquotas: 2026 = CBS '+pct(R.aliquotas2026.cbs)+' e IBS '+pct(R.aliquotas2026.ibs)+' (UF); 2027 = CBS '+pct(R.aliquotas2027.cbs)+', IBS '+pct(R.aliquotas2027.ibsEstadual)+' UF + '+pct(R.aliquotas2027.ibsMunicipal)+' município. Tolerância de '+brl(R.xml.tolerancia)+' por arredondamento.',
+    'CST e cClassTrib esperados vêm do roteiro do Bling para 2027 (regras.json › xml). Em notas de 2026 a diferença aparece como aviso.',
+    'vNFTot em 2027 (vNF + IBS + CBS) é a leitura da NT 2025.002; confirmar com o contador antes de tratar como erro.'])+'</div>';
+  $('x-out').innerHTML=h;
+}
+
+async function confereNota(x){
+  const r={nome:x.nome,sit:'ok',msgs:[],itens:[],nNF:''};
+  const add=(s,m)=>{ r.msgs.push({s,m}); piora(r,s); };
+  if(x.erro){ add('erro',x.erro); return r; }
+  const doc=new DOMParser().parseFromString(x.txt,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length){ add('erro','XML mal formado: não foi possível ler.'); return r; }
+  const inf=xe(doc,'infNFe');
+  if(!inf){
+    const ev=xt(doc,'descEvento'), ch=xt(doc,'chNFe');
+    if(ev){ r.nome='Evento: '+ev+(ch?' (NF '+(+ch.slice(25,34))+')':''); r.ev=ev; r.evCh=ch; add('aviso','Arquivo de evento, não de nota. Não foi conferido.'); }
+    else add('aviso','Não é uma NF-e (pode ser NFS-e ou outro documento) e não foi conferido.');
+    return r; }
+  const ide=xe(inf,'ide'), dest=xe(inf,'dest'), tot=xe(inf,'total'), icmsTot=xe(tot,'ICMSTot');
+  Object.assign(r,{nNF:xt(ide,'nNF'),serie:xt(ide,'serie'),natOp:xt(ide,'natOp'),dhEmi:xt(ide,'dhEmi'),dest:xt(dest,'xNome'),uf:xt(xe(dest,'enderDest'),'UF'),vNF:xn(icmsTot,'vNF')});
+  r.chave=(inf.getAttribute('Id')||'').replace(/^NFe/,'');
+  const prot=xe(doc,'infProt'); r.cStat=prot?xt(prot,'cStat'):'';
+  if(r.cStat&&r.cStat!=='100') add('aviso','Protocolo com situação '+r.cStat+' (não autorizada?).');
+  const ano=+r.dhEmi.slice(0,4)||2026, al=aliqAno(ano), tol=R.xml.tolerancia; r.al=al;
+  if(ano>2027) add('aviso','Nota de '+ano+': conferida com as alíquotas de 2027 cadastradas no painel.');
+  const soma={vBC:0,uf:0,mun:0,cbs:0}, cfops=new Set();
+  for(const det of inf.getElementsByTagName('det')){
+    const pr=xe(det,'prod'), im=xe(det,'imposto'), cfop=xt(pr,'CFOP'); cfops.add(cfop);
+    const it={n:det.getAttribute('nItem'),cod:xt(pr,'cProd'),nome:xt(pr,'xProd'),cfop,sit:'ok',msgs:[],vBC:0,uf:0,mun:0,cbs:0};
+    const ad=(s,m)=>{ it.msgs.push({s,m}); piora(it,s); piora(r,s); };
+    r.itens.push(it);
+    const icms=xe(im,'ICMS'), dif=xe(im,'ICMSUFDest');
+    let b=xn(pr,'vProd')+xn(pr,'vFrete')+xn(pr,'vSeg')+xn(pr,'vOutro')-xn(pr,'vDesc')-xn(icms,'vICMS')-xn(icms,'vFCP')-xn(dif,'vICMSUFDest')-xn(dif,'vFCPUFDest');
+    if(al.ano===2026) b-=xn(xe(im,'PIS'),'vPIS')+xn(xe(im,'COFINS'),'vCOFINS');
+    it.bEsp=r2(b);
+    const ib=xe(im,'IBSCBS');
+    if(!ib){ ad('erro','Item sem o grupo IBSCBS.'); continue; }
+    it.cst=xt(ib,'CST'); it.cct=xt(ib,'cClassTrib');
+    const esp=classEsperada(cfop); it.esp=esp;
+    if(!esp) ad('aviso','CFOP '+cfop+' sem regra no painel: confira o cClassTrib.');
+    else if(it.cst!==esp.cst||it.cct!==esp.cct) ad(al.ano>=2027?'erro':'aviso',(al.ano>=2027?'Esperado':'Em 2027 usar')+' CST '+esp.cst+' / '+esp.cct+' ('+esp.desc+').');
+    const g=xe(ib,'gIBSCBS');
+    if(!g){ if(it.cst==='000') ad('erro','CST 000 sem os valores (gIBSCBS).'); continue; }
+    Object.assign(it,{vBC:xn(g,'vBC'),pUF:xn(g,'pIBSUF'),pMun:xn(g,'pIBSMun'),pCBS:xn(g,'pCBS'),uf:xn(g,'vIBSUF'),mun:xn(g,'vIBSMun'),cbs:xn(g,'vCBS')});
+    soma.vBC+=it.vBC; soma.uf+=it.uf; soma.mun+=it.mun; soma.cbs+=it.cbs;
+    if(/^4/.test(it.cst)) ad('erro','CST '+it.cst+' é de não incidência e não deveria ter valores.');
+    if(Math.abs(it.vBC-it.bEsp)>tol) ad('erro','Base '+brl(it.vBC)+' ≠ esperada '+brl(it.bEsp)+'.');
+    if(it.cst==='000') [['IBS UF',it.pUF,al.uf],['IBS Mun',it.pMun,al.mun],['CBS',it.pCBS,al.cbs]].forEach(([t,a,e])=>{ if(Math.abs(a-e)>0.0001) ad('erro','Alíquota '+t+' '+pct(a)+' ≠ '+pct(e)+' ('+al.ano+').'); });
+    else ad('aviso','CST '+it.cst+': alíquotas não conferidas (pode haver redução).');
+    [['IBS UF',it.uf,it.pUF],['IBS Mun',it.mun,it.pMun],['CBS',it.cbs,it.pCBS]].forEach(([t,v,p])=>{ const e=r2(it.vBC*p/100); if(Math.abs(v-e)>tol) ad('erro',t+' '+brl(v)+' ≠ base × alíquota '+brl(e)+'.'); });
+  }
+  r.cfops=[...cfops].join(', ');
+  r.soma={vBC:r2(soma.vBC),uf:r2(soma.uf),mun:r2(soma.mun),cbs:r2(soma.cbs)}; r.soma.ibs=r2(r.soma.uf+r.soma.mun);
+  const T=xe(tot,'IBSCBSTot');
+  if(!T){ if(r.soma.vBC) add('erro','Nota sem o total IBSCBSTot.'); }
+  else{
+    r.T={vBC:xn(T,'vBCIBSCBS'),uf:xn(T,'vIBSUF'),mun:xn(T,'vIBSMun'),ibs:xn(xe(T,'gIBS'),'vIBS'),cbs:xn(xe(T,'gCBS'),'vCBS')};
+    [['base',r.T.vBC,r.soma.vBC],['IBS UF',r.T.uf,r.soma.uf],['IBS Mun',r.T.mun,r.soma.mun],['IBS',r.T.ibs,r.soma.ibs],['CBS',r.T.cbs,r.soma.cbs]].forEach(([t,a,e])=>{ if(Math.abs(a-e)>tol) add('erro','Total de '+t+' '+brl(a)+' ≠ soma dos itens '+brl(e)+'.'); });
+  }
+  const vt=xt(tot,'vNFTot'); r.vNFTot=vt===''?null:+vt;
+  if(al.ano===2026){ if(r.vNFTot!=null&&Math.abs(r.vNFTot-r.vNF)>tol) add('aviso','vNFTot '+brl(r.vNFTot)+' diferente do vNF '+brl(r.vNF)+' (em 2026 o IBS/CBS não é cobrado).'); }
+  else{ const e=r2(r.vNF+(r.T?r.T.ibs+r.T.cbs:0)); if(r.vNFTot==null) add('aviso','Nota sem vNFTot.'); else if(Math.abs(r.vNFTot-e)>tol) add('aviso','vNFTot '+brl(r.vNFTot)+' ≠ vNF + IBS + CBS ('+brl(e)+'). Confirmar com o contador.'); }
+  if(calcOnline){
+    try{
+      const resp=await fetch('calculadora/xml/validate?tipo=nfe&subtipo=nota',{method:'POST',headers:{'Content-Type':'application/xml'},body:x.txt});
+      const t=(await resp.text()).trim(); let det='';
+      if(resp.status===422){ try{ det=(JSON.parse(t).detail||'').replace(/^Erro na validação do XML:\s*/,''); }catch(e){} }
+      r.xsd=resp.ok&&t==='true'?'válido':((resp.ok&&t==='false')||resp.status===422?'inválido':'não verificado');
+      if(r.xsd==='inválido') add('erro','Layout reprovado no schema (XSD) da NF-e'+(det?': '+det:'.'));
+    }catch(e){ r.xsd='não verificado'; }
+  }
+  return r;
+}
+
+function badge(s){ return {ok:'<span class="badge ok">OK</span>',aviso:'<span class="badge av">Aviso</span>',erro:'<span class="badge er">Erro</span>'}[s]; }
+function htmlNota(r){
+  const data=r.dhEmi?r.dhEmi.slice(0,10).split('-').reverse().join('/'):'';
+  let h='<details class="nfe card"'+(r.sit!=='ok'?' open':'')+'><summary>'+badge(r.sit)+' <b>'+(r.nNF?'NF '+esc(r.nNF):esc(r.nome))+'</b>';
+  if(r.nNF) h+=' · '+data+' · '+esc(r.natOp)+' · CFOP '+esc(r.cfops)+' · '+esc(r.uf)+' · '+brl(r.vNF)+' <span class="muted">· '+esc(r.dest)+'</span>';
+  h+='</summary>';
+  h+=r.msgs.map(m=>'<div class="note'+(m.s==='erro'?' er':'')+'">'+esc(m.m)+'</div>').join('');
+  if(r.itens.length){
+    h+='<div class="scroll"><table class="itens"><thead><tr><th>Item</th><th>CFOP</th><th>CST / cClassTrib</th><th>Base na nota</th><th>Base esperada</th><th>IBS UF</th><th>IBS Mun</th><th>CBS</th><th>Situação</th></tr></thead><tbody>';
+    for(const i of r.itens){
+      h+='<tr><td>'+esc(i.n)+'. '+esc(i.cod)+'<small>'+esc(i.nome)+'</small></td><td>'+esc(i.cfop)+'</td><td>'+(i.cst?esc(i.cst)+' / '+esc(i.cct):'—')+'</td><td>'+brl(i.vBC)+'</td><td>'+brl(i.bEsp)+'</td><td>'+brl(i.uf)+(i.pUF!=null?'<small>'+pct(i.pUF)+'</small>':'')+'</td><td>'+brl(i.mun)+(i.pMun!=null?'<small>'+pct(i.pMun)+'</small>':'')+'</td><td>'+brl(i.cbs)+(i.pCBS!=null?'<small>'+pct(i.pCBS)+'</small>':'')+'</td><td class="sit">'+badge(i.sit)+(i.msgs.length?'<small>'+i.msgs.map(m=>esc(m.m)).join('<br>')+'</small>':'')+'</td></tr>';
+    }
+    const T=r.T;
+    h+='<tr class="sum"><td>Soma dos itens</td><td></td><td></td><td>'+brl(r.soma.vBC)+'</td><td></td><td>'+brl(r.soma.uf)+'</td><td>'+brl(r.soma.mun)+'</td><td>'+brl(r.soma.cbs)+'</td><td></td></tr>';
+    if(T) h+='<tr><td>Total da nota (IBSCBSTot)</td><td></td><td></td><td>'+brl(T.vBC)+'</td><td></td><td>'+brl(T.uf)+'</td><td>'+brl(T.mun)+'</td><td>'+brl(T.cbs)+'</td><td></td></tr>';
+    h+='</tbody></table></div>';
+    h+='<div class="hint" style="margin-top:8px">Alíquotas de '+r.al.ano+' · vNF '+brl(r.vNF)+' · vNFTot '+(r.vNFTot==null?'ausente':brl(r.vNFTot))+(r.xsd?' · layout (XSD): <b>'+r.xsd+'</b>':'')+(r.cStat?' · protocolo '+esc(r.cStat):'')+'</div>';
+  }
+  return h+'</details>';
+}
+
 init();
 </script>
 </body>

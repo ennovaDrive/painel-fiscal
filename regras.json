@@ -1,8 +1,18 @@
 {
-  "versao": "2026-11-27",
+  "versao": "2026-11-30",
   "fonte": "Naturezas de operação do Bling da Ennova lidas em 23/11/2026 (5102, 5403, 6102, 6403, 6108) e Roteiro de atualização do Bling para 2027.",
   "aliquotas2027": { "cbs": 11.2, "ibsEstadual": 0.05, "ibsMunicipal": 0.05, "obs": "CBS = referência do TCU (11,3%) - 0,1 ponto (LC 214, art. 347). Confirmar resolução do Senado." },
   "aliquotas2026": { "cbs": 0.9, "ibs": 0.1, "pis": 0.65, "cofins": 3.0 },
+  "xml": {
+    "obs": "CST e cClassTrib esperados por CFOP na NF-e (roteiro do Bling para 2027). Em notas de 2026 a divergência vira aviso; a partir de 2027, erro.",
+    "tolerancia": 0.02,
+    "cfopClass": {
+      "000001": { "cst": "000", "desc": "tributação integral", "cfops": ["5101", "5102", "6101", "6102", "6108", "5403", "6403", "5405", "6110", "5922", "6922", "3102"] },
+      "410004": { "cst": "410", "desc": "exportação", "cfops": ["7101", "7102"] },
+      "410999": { "cst": "410", "desc": "remessa ou retorno sem incidência", "cfops": ["5901", "6901", "5902", "6902", "5912", "6912", "5913", "6913", "5915", "6915", "5916", "6916", "1916", "2916", "7949"] },
+      "410001": { "cst": "410", "desc": "bonificação ou brinde", "cfops": ["5910", "6910"] }
+    }
+  },
   "icmsSP": {
     "padrao": 18,
     "doze": ["8413.60.19","8413.60.11","8505.20.90","8501.52.10","8501.52.90","8504.40.50","8541.10.29","8541.10.99","8541.10.19","8501.32.10","8532.22.00","8542.31.20","8541.10.21","8504.40.21","8501.51.10","8504.40.30","8542.31.10","8532.25.90","8541.10.92"]
